@@ -1,0 +1,14 @@
+{
+  "name": "budget-planner-lab8",
+  "version": "1.0.0",
+  "description": "Веб-приложение для планирования личного бюджета (HTML5, CSS3, ES6+, Node.js, Express, SQLite)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.1",
+    "sqlite3": "^5.1.7"
+  }
+}
