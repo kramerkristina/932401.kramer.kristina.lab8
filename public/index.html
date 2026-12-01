@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="GreenLedger — умный трекер личных финансов, аналитика доходов и расходов по категориям.">
+  <title>GreenLedger — Планирование бюджета</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Перейти к основному содержимому</a>
+
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor" fill-opacity="0.18"/>
+            <path d="M7 14L10.5 10.5L13.5 13.5L17.5 8.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="17.5" cy="8.5" r="2" fill="currentColor"/>
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">GreenLedger</h1>
+          <p class="brand-subtitle">Личный бюджет и аналитика</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="theme-toggle" class="btn btn-ghost" aria-pressed="false" aria-label="Переключить цветовую тему">
+          <span class="theme-icon" id="theme-icon" aria-hidden="true">☀</span>
+          <span id="theme-label">Светлая тема</span>
+        </button>
+        <button type="button" id="open-create-modal" class="btn btn-primary">
+          <span aria-hidden="true">+</span>
+          <span>Новая запись</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-layout">
+    <!-- Блок сводных показателей -->
+    <section aria-labelledby="kpi-heading" class="kpi-section">
+      <h2 id="kpi-heading" class="visually-hidden">Финансовая сводка</h2>
+      <div class="kpi-grid">
+        <article class="card kpi-card kpi-balance">
+          <div class="kpi-top">
+            <span class="kpi-label">Текущий баланс</span>
+            <span class="kpi-badge" id="savings-rate-badge">Норма сбережений: 0%</span>
+          </div>
+          <p class="kpi-value" id="kpi-balance-value">0 ₽</p>
+          <p class="kpi-hint" id="kpi-period-hint">За выбранный период</p>
+        </article>
+
+        <article class="card kpi-card kpi-income">
+          <div class="kpi-top">
+            <span class="kpi-label">Доходы</span>
+            <span class="kpi-dot kpi-dot--income" aria-hidden="true"></span>
+          </div>
+          <p class="kpi-value income-text" id="kpi-income-value">+0 ₽</p>
+          <p class="kpi-hint">Поступления за период</p>
+        </article>
+
+        <article class="card kpi-card kpi-expense">
+          <div class="kpi-top">
+            <span class="kpi-label">Расходы</span>
+            <span class="kpi-dot kpi-dot--expense" aria-hidden="true"></span>
+          </div>
+          <p class="kpi-value expense-text" id="kpi-expense-value">−0 ₽</p>
+          <p class="kpi-hint">Траты за период</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Панель фильтров по периоду и типу -->
+    <section aria-labelledby="filters-heading" class="card filters-panel">
+      <h2 id="filters-heading" class="visually-hidden">Фильтрация операций</h2>
+      <div class="filters-row">
+        <div class="filter-group">
+          <span class="filter-caption" id="period-tabs-label">Период:</span>
+          <div class="segmented-control" role="tablist" aria-labelledby="period-tabs-label">
+            <button type="button" role="tab" class="seg-btn active" data-period="all" aria-selected="true">Всё время</button>
+            <button type="button" role="tab" class="seg-btn" data-period="month" aria-selected="false">Этот месяц</button>
+            <button type="button" role="tab" class="seg-btn" data-period="week" aria-selected="false">7 дней</button>
+          </div>
+        </div>
+
+        <div class="filter-group date-range-group">
+          <label class="field-inline" for="filter-from">
+            <span>От</span>
+            <input type="date" id="filter-from" name="from">
+          </label>
+          <label class="field-inline" for="filter-to">
+            <span>До</span>
+            <input type="date" id="filter-to" name="to">
+          </label>
+          <button type="button" id="reset-filters" class="btn btn-ghost btn-sm">Сбросить</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Объединённый блок визуализации: Donut Chart + Comparative Bar Chart -->
+    <section aria-labelledby="analytics-heading" class="analytics-grid">
+      <h2 id="analytics-heading" class="visually-hidden">Аналитика доходов и расходов</h2>
+
+      <!-- 1. Кольцевая SVG-диаграмма расходов по категориям -->
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Расходы по категориям</h3>
+            <p class="card-subtitle">Наведите на сектор или категорию для детализации</p>
+          </div>
+        </div>
+
+        <div class="donut-layout" id="donut-wrapper">
+          <div class="donut-svg-box">
+            <svg id="expense-donut" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Кольцевая диаграмма расходов по категориям">
+              <circle class="donut-track" cx="100" cy="100" r="74" fill="transparent" stroke-width="22"></circle>
+              <g id="donut-segments"></g>
+            </svg>
+            <div class="donut-center">
+              <span class="donut-center-label" id="donut-center-label">Всего трат</span>
+              <strong class="donut-center-value" id="donut-center-value">0 ₽</strong>
+            </div>
+          </div>
+
+          <ul class="category-legend" id="category-legend" aria-label="Легенда категорий расходов"></ul>
+        </div>
+      </article>
+
+      <!-- 2. Сравнительный Bar-chart: Доходы vs Расходы и динамика по месяцам -->
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Сравнение: Доходы vs Расходы</h3>
+            <p class="card-subtitle">Баланс потоков и динамика по месяцам</p>
+          </div>
+        </div>
+
+        <div class="ratio-bar-block">
+          <div class="ratio-labels">
+            <span id="ratio-income-label">Доходы: 0%</span>
+            <span id="ratio-expense-label">Расходы: 0%</span>
+          </div>
+          <div class="ratio-track" role="img" aria-label="Соотношение доходов и расходов">
+            <div class="ratio-fill ratio-fill--income" id="ratio-income-bar" style="width: 50%"></div>
+            <div class="ratio-fill ratio-fill--expense" id="ratio-expense-bar" style="width: 50%"></div>
+          </div>
+        </div>
+
+        <div class="monthly-chart-block">
+          <div class="monthly-chart-header">
+            <span class="chart-mini-title">Динамика по месяцам</span>
+            <div class="mini-legend">
+              <span><i class="legend-dot income-bg"></i>Доход</span>
+              <span><i class="legend-dot expense-bg"></i>Расход</span>
+            </div>
+          </div>
+          <div class="monthly-bars" id="monthly-bars" aria-live="polite"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Журнал транзакций с CRUD -->
+    <section aria-labelledby="transactions-heading" class="card transactions-section">
+      <div class="transactions-toolbar">
+        <div>
+          <h2 id="transactions-heading" class="card-title">История операций</h2>
+          <p class="card-subtitle" id="transactions-count">Загрузка операций...</p>
+        </div>
+
+        <div class="toolbar-controls">
+          <div class="segmented-control" role="tablist" aria-label="Фильтр по типу операции">
+            <button type="button" role="tab" class="type-tab active" data-type="all" aria-selected="true">Все</button>
+            <button type="button" role="tab" class="type-tab" data-type="income" aria-selected="false">Доходы</button>
+            <button type="button" role="tab" class="type-tab" data-type="expense" aria-selected="false">Расходы</button>
+          </div>
+
+          <label class="search-box" for="search-input">
+            <span class="visually-hidden">Поиск по описанию или категории</span>
+            <input type="search" id="search-input" placeholder="Поиск по описанию...">
+          </label>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="tx-table">
+          <thead>
+            <tr>
+              <th scope="col">Дата</th>
+              <th scope="col">Категория</th>
+              <th scope="col">Описание</th>
+              <th scope="col" class="num-col">Сумма</th>
+              <th scope="col" class="actions-col">Действия</th>
+            </tr>
+          </thead>
+          <tbody id="transactions-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="empty-state hidden" id="empty-state">
+        <p class="empty-title">Операций за выбранный период нет</p>
+        <p class="empty-desc">Измените фильтры дат или добавьте новую транзакцию.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Модальное окно добавления и редактирования транзакции -->
+  <dialog id="transaction-modal" class="modal" aria-labelledby="modal-title">
+    <form id="transaction-form" class="modal-form" novalidate>
+      <div class="modal-header">
+        <h2 id="modal-title">Новая транзакция</h2>
+        <button type="button" id="close-modal-btn" class="icon-btn" aria-label="Закрыть окно">✕</button>
+      </div>
+
+      <input type="hidden" id="tx-id" name="id">
+
+      <div class="form-group">
+        <span class="form-label" id="tx-type-label">Тип операции</span>
+        <div class="type-switch" role="radiogroup" aria-labelledby="tx-type-label">
+          <label class="type-radio">
+            <input type="radio" name="type" value="expense" checked>
+            <span class="type-pill type-pill--expense">− Расход</span>
+          </label>
+          <label class="type-radio">
+            <input type="radio" name="type" value="income">
+            <span class="type-pill type-pill--income">+ Доход</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="tx-amount">Сумма (₽) *</label>
+          <input
+            type="number"
+            id="tx-amount"
+            name="amount"
+            step="0.01"
+            min="0.01"
+            placeholder="Например, 1500"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="tx-date">Дата *</label>
+          <input type="date" id="tx-date" name="date" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="tx-category">Категория *</label>
+        <select id="tx-category" name="category" required></select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="tx-description">Комментарий</label>
+        <input
+          type="text"
+          id="tx-description"
+          name="description"
+          maxlength="200"
+          placeholder="Краткое пояснение (необязательно)"
+        >
+      </div>
+
+      <p class="form-error" id="form-error" role="alert" aria-live="assertive"></p>
+
+      <div class="modal-footer">
+        <button type="button" id="cancel-modal-btn" class="btn btn-ghost">Отмена</button>
+        <button type="submit" id="save-tx-btn" class="btn btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Всплывающее уведомление -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
